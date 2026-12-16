@@ -1,0 +1,41 @@
+{% extends 'base.html' %}{% block title %}Account administration{% endblock %}
+{% block content %}
+<h1>Account administration</h1>
+<section class="panel">
+<h2>Create account</h2>
+<form method="post" action="{{ url_for('accounts.create') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<div class="columns">
+<label>Username<input name="username" maxlength="40" required></label>
+<label>Full name<input name="full_name" maxlength="100" required></label>
+<label>Email<input name="email" type="email" maxlength="254" required></label>
+<label>Role<select name="role">
+{% for role in roles %}<option>{{ role }}</option>
+{% endfor %}</select></label>
+<label>Initial password<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+</div><button>Create account</button>
+</form>
+</section>
+<section class="panel">
+<h2>Existing accounts</h2>
+<p>Reassign resources before removing a designated resource manager's active Resource Manager status.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Username / Name</th><th>Role and status</th>
+</tr>
+</thead>
+<tbody>
+{% for user in users %}
+<tr><td>{{ user.username }}<br>{{ user.full_name }}</td><td>
+<form method="post" action="{{ url_for('accounts.update_status', user_id=user.id) }}" class="row-form"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>Role<select name="role">
+{% for role in roles %}<option {% if role == user.role %}selected{% endif %}>{{ role }}</option>
+{% endfor %}</select></label>
+<label>Status<select name="active"><option value="yes" {% if user.active %}selected{% endif %}>Active</option><option value="no" {% if not user.active %}selected{% endif %}>Disabled</option></select></label><button>Save</button>
+</form></td>
+</tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% endblock %}

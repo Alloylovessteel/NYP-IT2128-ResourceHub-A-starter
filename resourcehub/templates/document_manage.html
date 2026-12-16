@@ -1,0 +1,52 @@
+{% extends 'base.html' %}{% block title %}Manage document{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('resources.detail', resource_id=resource.id) }}">Back to metadata</a></p>
+<h1>Manage {{ resource.title }}</h1>
+<p>{{ 'Retired' if resource.retired else 'Active' }}</p>
+{% if has_content %}
+<p><a href="{{ url_for('documents.read', resource_id=resource.id) }}">Read current contents</a></p>
+{% endif %}
+{% if not resource.retired %}
+<div class="columns">
+<section class="panel">
+<h2>{{ 'Replace contents' if has_content else 'Create contents' }}</h2>
+<p>Replace only the contents of the same logical document. Existing valid grants remain applicable.</p>
+<form method="post" action="{{ url_for('documents.replace', resource_id=resource.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>Confidential text<textarea name="content" rows="7" maxlength="20000" required></textarea></label><button>Save contents</button>
+</form>
+</section>
+<section class="panel">
+<h2>Grant member access</h2>
+<form method="post" action="{{ url_for('documents.grant', resource_id=resource.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>Member<select name="member_id" required>
+{% for member in members %}<option value="{{ member.id }}">{{ member.full_name }}</option>
+{% endfor %}</select></label>
+<label>Valid until (Singapore time)<input name="expires_at" type="datetime-local" required></label><button>Grant access</button>
+</form>
+</section>
+</div>
+{% endif %}
+<section class="panel">
+<h2>Access history</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Grant</th><th>Member</th><th>Expires</th><th>Status</th><th>Action</th>
+</tr>
+</thead>
+<tbody>
+{% for grant, member in grants %}
+<tr><td>{{ grant.id }}</td><td>{{ member.full_name }}</td><td>{{ format_timestamp(grant.expires_at) }}</td><td>{{ 'Revoked' if grant.revoked_at is not none else ('Expired' if grant.expires_at <= now else ('Suspended by current conditions' if resource.retired or not member.active or member.role != 'Member' else 'Valid')) }}</td><td>
+{% if grant.revoked_at is none %}
+<form method="post" action="{{ url_for('documents.revoke', resource_id=resource.id, grant_id=grant.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="secondary">Revoke</button>
+</form>
+{% endif %}</td>
+</tr>
+{% else %}
+<tr><td colspan="5">No grants.</td>
+</tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% endblock %}

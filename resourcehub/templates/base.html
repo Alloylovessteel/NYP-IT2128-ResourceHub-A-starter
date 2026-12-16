@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>
+{% block title %}ResourceHub{% endblock %} | ResourceHub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+<div class="shell nav"><a class="brand" href="{{ url_for('main.index') }}">ResourceHub</a>
+{% if g.current_user %}
+<nav aria-label="Main navigation"><a href="{{ url_for('main.dashboard') }}">Dashboard</a><a href="{{ url_for('resources.index') }}">Catalogue</a>
+{% if g.current_user.role in ['Member','Resource Manager'] %}
+<a href="{{ url_for('loans.index') }}">Equipment loans</a>
+{% endif %}
+{% if g.current_user.role == 'Administrator' %}<a href="{{ url_for('accounts.index') }}">Accounts</a>
+{% endif %}<a href="{{ url_for('main.profile') }}">Profile</a>
+<form method="post" action="{{ url_for('main.logout') }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="secondary">Sign out</button>
+</form>
+</nav>
+{% endif %}</div>
+</header>
+<main class="shell">
+{% if g.current_user %}
+<p class="identity">{{ g.current_user.full_name }} · {{ g.current_user.role }}</p>
+{% endif %}
+{% for message in get_flashed_messages() %}
+<p class="notice" role="status">{{ message }}</p>
+{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer class="shell">Fictional local training environment · ASSN1</footer>
+</body></html>

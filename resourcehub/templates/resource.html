@@ -1,0 +1,49 @@
+{% extends 'base.html' %}{% block title %}Resource details{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('resources.index') }}">Back to catalogue</a></p>
+<h1>{{ resource.title }}</h1>
+<p>{{ resource.code }} · {{ resource.category }} · {{ 'Retired' if resource.retired else ('Maintenance' if resource.maintenance else 'Active') }}</p>
+<section class="panel">
+<h2>Description</h2>
+<p>{{ resource.description }}</p>
+</section>
+{% if resource.category == 'Equipment' and (g.current_user.role == 'Member' or assigned) %}
+<p><a href="{{ url_for('loans.index') }}">Equipment loan records</a></p>
+{% endif %}
+{% if resource.category == 'Document' %}
+<section class="panel">
+<h2>Confidential document</h2>
+{% if g.current_user.role == 'Member' or assigned %}
+<p><a class="button" href="{{ url_for('documents.read', resource_id=resource.id) }}">Read contents</a></p>
+{% endif %}{% if assigned %}
+<p><a href="{{ url_for('documents.manage', resource_id=resource.id) }}">Manage confidential document and access</a></p>
+{% elif g.current_user.role == 'Administrator' %}
+<p>Only document metadata and assignment are available to administrators.</p>
+{% endif %}</section>
+{% endif %}
+{% if g.current_user.role == 'Administrator' %}
+<section class="panel">
+<h2>Edit metadata and assignment</h2>
+<form method="post" action="{{ url_for('resources.edit', resource_id=resource.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>Title<input name="title" value="{{ resource.title }}" maxlength="100" required></label>
+<label>Non-confidential description<textarea name="description" maxlength="2000" rows="3">{{ resource.description }}</textarea></label>
+<label>Designated resource manager<select name="resource_manager_id">
+{% for user in resource_managers %}<option value="{{ user.id }}" {% if user.id == resource.resource_manager_id %}selected{% endif %}>{{ user.full_name }}</option>
+{% endfor %}</select></label><button>Save changes</button>
+</form>
+{% if not resource.retired %}
+<h2>Retirement</h2>
+<p>Retirement is permanent and cannot be undone. It prevents new allocations, renewals and grants; historical records are retained.</p>
+<form method="post" action="{{ url_for('resources.retire', resource_id=resource.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label class="confirmation"><input type="checkbox" required> I understand that retirement is permanent.</label><button class="danger">Retire resource permanently</button>
+</form>
+{% endif %}</section>
+{% endif %}
+{% if assigned and resource.category != 'Document' and not resource.retired %}
+<section class="panel">
+<h2>Operational condition</h2>
+<form method="post" action="{{ url_for('resources.condition', resource_id=resource.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label>Condition<select name="maintenance"><option value="no" {% if not resource.maintenance %}selected{% endif %}>Operational</option><option value="yes" {% if resource.maintenance %}selected{% endif %}>Maintenance</option></select></label><button>Update condition</button>
+</form>
+</section>
+{% endif %}{% endblock %}

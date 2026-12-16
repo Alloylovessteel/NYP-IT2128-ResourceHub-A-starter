@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% block title %}Catalogue{% endblock %}
+{% block content %}
+<h1>Resource catalogue</h1>
+<form method="get" class="row-form">
+<label>Search by code or title<input name="q" maxlength="100" value="{{ q }}"></label><button>Search</button><a href="{{ url_for('resources.index') }}">Clear</a>
+</form>
+<section class="panel">
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Code</th><th>Title</th><th>Category</th><th>Condition</th>
+</tr>
+</thead>
+<tbody>
+{% for resource in resources %}
+<tr><td>{{ resource.code }}</td><td><a href="{{ url_for('resources.detail', resource_id=resource.id) }}">{{ resource.title }}</a></td><td>{{ resource.category }}</td><td>{{ 'Retired' if resource.retired else ('Maintenance' if resource.maintenance else 'Active') }}</td>
+</tr>
+{% else %}
+<tr><td colspan="4">No matching resources.</td>
+</tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% if g.current_user.role == 'Administrator' %}
+<section class="panel">
+<h2>Add resource</h2>
+<form method="post" action="{{ url_for('resources.create') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<div class="columns">
+<label>Code<input name="code" maxlength="30" required></label>
+<label>Title<input name="title" maxlength="100" required></label>
+<label>Category<select name="category">
+{% for c in categories %}<option>{{ c }}</option>
+{% endfor %}</select></label>
+<label>Designated resource manager<select name="resource_manager_id" required>
+{% for user in resource_managers %}<option value="{{ user.id }}">{{ user.full_name }}</option>
+{% endfor %}</select></label>
+</div>
+<label>Non-confidential description<textarea name="description" maxlength="2000" rows="3"></textarea></label><button>Create resource</button>
+</form>
+</section>
+{% endif %}{% endblock %}

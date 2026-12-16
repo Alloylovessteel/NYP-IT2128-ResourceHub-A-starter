@@ -1,0 +1,48 @@
+{% extends 'base.html' %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p>Welcome to ResourceHub. Browse the catalogue or manage the records appropriate to your role.</p>
+{% if g.current_user.role == 'Member' %}
+<section class="panel">
+<h2>My document access history</h2>
+<p>Access depends on current permissions and document status.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Document</th><th>Grant ID</th><th>Status</th>
+</tr>
+</thead>
+<tbody>
+{% for grant, resource in grants %}
+<tr><td><a href="{{ url_for('resources.detail', resource_id=resource.id) }}">{{ resource.title }}</a></td><td>{{ grant.id }}</td><td>{{ 'Revoked' if grant.revoked_at is not none else 'Recorded; check current access' }}</td>
+</tr>
+{% else %}
+<tr><td colspan="3">No access records.</td>
+</tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% else %}
+<section class="panel">
+<h2>{{ 'Assigned resources' if g.current_user.role == 'Resource Manager' else 'Resource administration' }}</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Code</th><th>Title</th><th>Category</th><th>Condition</th>
+</tr>
+</thead>
+<tbody>
+{% for resource in resources %}
+<tr><td>{{ resource.code }}</td><td><a href="{{ url_for('resources.detail', resource_id=resource.id) }}">{{ resource.title }}</a></td><td>{{ resource.category }}</td><td>{{ 'Retired' if resource.retired else ('Maintenance' if resource.maintenance else 'Active') }}</td>
+</tr>
+{% else %}
+<tr><td colspan="4">No resources.</td>
+</tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% endif %}
+<p><a class="button" href="{{ url_for('resources.index') }}">Browse catalogue</a></p>
+{% endblock %}

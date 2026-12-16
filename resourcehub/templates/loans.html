@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Equipment loans{% endblock %}
+{% block content %}
+<h1>Equipment loans</h1>
+<p>{{ 'My loan records' if g.current_user.role == 'Member' else 'Loans for currently assigned equipment' }}. An approved period is not proof that an item has been collected or returned.</p>
+{% if g.current_user.role == 'Member' %}
+<section class="panel">
+  <h2>Request equipment</h2>
+  {% if equipment %}
+  <form method="post" action="{{ url_for('loans.create') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>Equipment
+      <select name="resource_id" required>
+        {% for item in equipment %}
+        <option value="{{ item.id }}">{{ item.code }} — {{ item.title }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="columns">
+      <label>Start (Singapore time)<input type="datetime-local" name="start_at" required></label>
+      <label>Due (Singapore time)<input type="datetime-local" name="due_at" required></label>
+    </div>
+    <p>Requests are pending until approved. An operational item may already have a confirmed allocation.</p>
+    <button>Submit request</button>
+  </form>
+  {% else %}
+  <p>No operational equipment is currently listed.</p>
+  {% endif %}
+</section>
+{% endif %}
+<section class="panel">
+  <h2>Loan history</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th>Equipment</th>
+          {% if g.current_user.role == 'Resource Manager' %}<th>Member</th>{% endif %}
+          <th>Start</th><th>Due</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loan, resource, borrower in rows %}
+        <tr>
+          <td><a href="{{ url_for('loans.detail',loan_id=loan.id) }}">{{ loan.id }}</a></td>
+          <td>{{ resource.code }} — {{ resource.title }}</td>
+          {% if g.current_user.role == 'Resource Manager' %}<td>{{ borrower.full_name }}</td>{% endif %}
+          <td>{{ format_timestamp(loan.start_at) }}</td>
+          <td>{{ format_timestamp(loan.due_at) }}</td>
+          <td>{{ loan.status }}
+            {% if loan.status == 'Approved' and now >= loan.due_at %}(collection period ended)
+            {% elif loan.status == 'On loan' and now >= loan.due_at %}(due or overdue){% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="{{ 6 if g.current_user.role == 'Resource Manager' else 5 }}">No loan records.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Loan details{% endblock %}
+{% macro action_form(action,label) %}
+<form class="inline" method="post" action="{{ url_for('loans.change',loan_id=loan.id,action=action) }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <button>{{ label }}</button>
+</form>
+{% endmacro %}
+{% block content %}
+<p><a href="{{ url_for('loans.index') }}">Back to equipment loans</a></p>
+<h1>Loan {{ loan.id }}</h1>
+<section class="panel">
+  <h2>{{ resource.title }}</h2>
+  <p>Member: {{ borrower.full_name }}</p>
+  <p>Resource: {{ 'Retired' if resource.retired else ('Maintenance' if resource.maintenance else 'Operational') }}</p>
+  <p>Status: {{ loan.status }}</p>
+  <p>Approved/requested start: {{ format_timestamp(loan.start_at) }}<br>
+    Due: {{ format_timestamp(loan.due_at) }}<br>
+    Issued: {{ format_timestamp(loan.issued_at) }}<br>
+    Returned: {{ format_timestamp(loan.returned_at) }}</p>
+  {% if loan.status == 'Approved' and now >= loan.due_at %}
+  <p>The collection period has ended. The approval is retained for history.</p>
+  {% elif loan.status == 'On loan' and now >= loan.due_at %}
+  <p>The item is due or overdue and remains in the member's possession until returned.</p>
+  {% endif %}
+</section>
+<section class="panel">
+  <h2>Actions</h2>
+  {% if g.current_user.role == 'Member' %}
+    {% if loan.status == 'Pending' %}
+      {{ action_form('cancel','Cancel request') }}
+    {% else %}
+      <p>No member actions currently available.</p>
+    {% endif %}
+  {% else %}
+    {% if loan.status == 'Pending' %}
+      {% if now < loan.start_at and operational %}
+        {{ action_form('approve','Approve') }}
+      {% endif %}
+      {{ action_form('reject','Reject') }}
+    {% elif loan.status == 'Approved' %}
+      {% if loan.start_at <= now < loan.due_at and operational %}
+        {{ action_form('issue','Issue equipment') }}
+      {% endif %}
+      {{ action_form('cancel','Cancel approval') }}
+    {% elif loan.status == 'On loan' %}
+      {{ action_form('return','Record return') }}
+    {% else %}
+      <p>No further actions available.</p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

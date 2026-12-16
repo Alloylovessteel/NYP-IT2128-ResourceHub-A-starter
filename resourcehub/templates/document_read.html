@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block title %}Confidential document{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('resources.detail', resource_id=resource.id) }}">Back to metadata</a></p>
+<h1>{{ resource.title }}</h1>
+<section class="panel">
+<h2>Confidential contents</h2>
+<div class="document">{{ content }}</div>
+</section>
+{% endblock %}
